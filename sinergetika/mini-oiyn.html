@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Синергетика мини-ойыны</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* План: презентация палитрасы — қою көк (#12263f), сүтті фон, жасыл-көгілдір карточкалар.
+   Бір баған, 7 раунд: әр раунд — слайдтағы бір тақырып, интерактивті сызба + сұрақтар.
+   Ұпай: раундқа 100, әр қате −20 (ең азы 20). Соңында — рейтинг пен өзін-өзі бағалау.
+   Montserrat — тақырыптар, Inter — мәтін; екеуі де қазақ әріптерін қамтиды.
+   Canvas сызбалары ResizeObserver арқылы нақты пиксель өлшемінде салынады.
+   Мобильді: 44px батырмалар, 360px-те көлденең айналдыру жоқ. */
+:root{--navy:#12263f;--bg:#f4f3ef;--card:#e4edeb;--line:#cfd8d6;--teal:#0f766e;--teal2:#14a094;--gold:#d39b2a;--red:#c2413a;--ink:#1b2a3a;--mut:#5b6b78}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:Montserrat,Inter,sans-serif;color:var(--navy);margin:0;line-height:1.2}
+button{font:inherit;cursor:pointer}
+.wrap{max-width:780px;margin:0 auto;padding:16px 16px 48px}
+header.top{position:sticky;top:0;z-index:5;background:var(--navy);color:#fff}
+header.top .in{max-width:780px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:14px}
+header.top b{font-family:Montserrat,sans-serif;font-size:15px;white-space:nowrap}
+.prog{flex:1;display:flex;gap:4px;min-width:0}
+.prog i{flex:1;height:6px;border-radius:3px;background:#2d4560}
+.prog i.d{background:var(--teal2)}.prog i.c{background:var(--gold)}
+.sc{font-family:Montserrat,sans-serif;font-weight:700;white-space:nowrap;color:var(--gold)}
+.hero{background:var(--navy);color:#e8eef3;border-radius:14px;padding:28px 24px;margin-top:8px}
+.hero h1{color:#fff;font-size:clamp(24px,5vw,34px);margin-bottom:10px}
+.hero p{margin:0 0 8px;color:#c8d4de}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 22px}
+.chips span{background:#1f3a58;color:#dbe6ee;border-radius:20px;padding:5px 12px;font-size:14px}
+.btn{background:var(--teal);color:#fff;border:0;border-radius:10px;padding:12px 22px;min-height:44px;font-weight:600}
+.btn:hover{background:#0c625b}
+.btn.gold{background:var(--gold);color:var(--navy)}
+.btn.ghost{background:transparent;color:var(--teal);border:2px solid var(--teal)}
+.btn:disabled{opacity:.45;cursor:default}
+.rhead{margin:18px 0 6px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.rhead small{font-family:Montserrat,sans-serif;font-weight:700;color:var(--teal);letter-spacing:.04em;text-transform:uppercase;font-size:13px}
+.rhead h2{font-size:clamp(21px,4.4vw,28px)}
+.task{background:var(--navy);color:#eef3f7;border-radius:12px;padding:14px 18px;margin:12px 0}
+.panel{background:var(--card);border-radius:12px;padding:16px 18px;margin:12px 0}
+.panel h3{color:var(--teal);font-size:17px;margin-bottom:8px}
+.q{margin:14px 0}
+.qt{font-weight:600;margin:0 0 8px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:520px){.opts{grid-template-columns:1fr}}
+.opt{background:#fff;border:2px solid var(--line);border-radius:10px;padding:10px 14px;min-height:44px;text-align:left;color:var(--ink)}
+.opt:hover:not(:disabled){border-color:var(--teal2)}
+.opt.ok{border-color:var(--teal);background:#d5efe9;color:var(--navy);font-weight:600}
+.opt.bad{border-color:var(--red);background:#f8e1df;color:#7d2a25;text-decoration:line-through}
+.opt:disabled{cursor:default}
+.numrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.numrow input{font:inherit;width:150px;min-height:44px;border:2px solid var(--line);border-radius:10px;padding:8px 12px;background:#fff;color:var(--ink)}
+.numrow input:focus{outline:none;border-color:var(--teal2)}
+.numrow input.ok{border-color:var(--teal);background:#d5efe9}
+.fb{min-height:24px;margin:6px 0 0;font-size:15px}
+.fb.ok{color:var(--teal)}.fb.bad{color:var(--red)}
+.cv{position:relative;width:100%;background:#fff;border-radius:10px;border:1px solid var(--line);overflow:hidden}
+.cv canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.seg button{background:#fff;border:2px solid var(--line);border-radius:9px;padding:8px 14px;min-height:44px;color:var(--ink);font-weight:600}
+.seg button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+input[type=range]{width:100%;accent-color:var(--teal);height:32px}
+.read{font-family:Montserrat,sans-serif;font-weight:700;color:var(--navy);margin:4px 0}
+.read span{color:var(--teal)}
+.donebox{display:none;background:#fff;border-left:5px solid var(--teal);border-radius:10px;padding:14px 18px;margin:18px 0}
+.donebox.show{display:block}
+.donebox p{margin:0 0 12px}
+.donebox .pts{font-family:Montserrat,sans-serif;font-weight:800;color:var(--gold);font-size:20px}
+/* 1-раунд */
+.sortcard{background:#fff;border:2px solid var(--line);border-radius:14px;padding:26px 20px;text-align:center;font-size:clamp(18px,4vw,22px);font-weight:600;color:var(--navy);min-height:110px;display:flex;align-items:center;justify-content:center;transition:transform .15s,border-color .15s}
+.sortcard.ok{border-color:var(--teal);transform:scale(1.02)}
+.sortcard.bad{border-color:var(--red);animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.sortbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.sortbtns button{min-height:56px;border-radius:12px;border:0;font-weight:700;font-family:Montserrat,sans-serif;font-size:16px}
+.sb-d{background:#d9dee4;color:var(--navy)}
+.sb-s{background:var(--teal);color:#fff}
+.cnt{text-align:center;color:var(--mut);font-size:14px;margin-top:8px}
+/* 2-раунд */
+.match{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:10px}
+@media (max-width:560px){.match{grid-template-columns:1fr}}
+.match .col{display:flex;flex-direction:column;gap:8px}
+.match button{background:#fff;border:2px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;text-align:left;color:var(--ink)}
+.match .cn{font-weight:700;color:var(--navy);font-family:Montserrat,sans-serif}
+.match button.sel{border-color:var(--gold);background:#fbf1dc}
+.match button.ok{border-color:var(--teal);background:#d5efe9;cursor:default}
+.match button.bad{border-color:var(--red);animation:shake .35s}
+.lbl{font-size:13px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+/* 5, 6, 7-раунд */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:560px){.two{grid-template-columns:1fr}}
+table.pt{border-collapse:collapse;width:100%;background:#fff;font-size:15px}
+table.pt td,table.pt th{border:1px solid var(--line);padding:7px 10px;text-align:center}
+table.pt th{background:#e5e3dd;font-weight:600}
+table.pt td:first-child,table.pt th:first-child{text-align:left}
+/* соңы */
+.final{text-align:center}
+.rank{font-size:clamp(24px,5vw,32px);margin:6px 0}
+.big{font-family:Montserrat,sans-serif;font-weight:800;font-size:56px;color:var(--gold);line-height:1}
+.rows{text-align:left;margin:16px 0}
+.rows div{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.rows b{color:var(--teal);white-space:nowrap}
+.check label{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+.check input{width:22px;height:22px;accent-color:var(--teal);flex:none}
+.note{color:var(--mut);font-size:14px}
+</style>
+</head>
+<body>
+<header class="top"><div class="in"><b>Синергетика</b><div class="prog" id="prog"></div><span class="sc" id="sc">0 ұпай</span></div></header>
+<main class="wrap" id="app"></main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const fmt = n => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const dec = (n, d) => n.toFixed(d).replace('.', ',');
+const KEY = 'sinergetika-mini';
+let best = 0; try { best = +localStorage.getItem(KEY) || 0; } catch (e) {}
+
+const app = $('app');
+let scores = [], cur = -1, cleanups = [];
+const cleanup = () => { cleanups.forEach(f => f()); cleanups = []; };
+
+function drawProg() {
+  $('prog').innerHTML = ROUNDS.map((_, i) => `<i class="${i < scores.length ? 'd' : i === cur ? 'c' : ''}"></i>`).join('');
+  $('sc').textContent = scores.reduce((a, b) => a + b, 0) + ' ұпай';
+}
+
+function canvas(parent, h, draw) {
+  const wrap = el('div', 'cv'); wrap.style.height = h + 'px';
+  const c = el('canvas'); wrap.appendChild(c); parent.appendChild(wrap);
+  const ctx = c.getContext('2d'); let W = 0, H = 0;
+  const redraw = () => { if (!W) return; const d = devicePixelRatio || 1; ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, W, H); draw(ctx, W, H); };
+  const ro = new ResizeObserver(() => { const r = wrap.getBoundingClientRect(); W = r.width; H = r.height; const d = devicePixelRatio || 1; c.width = Math.round(W * d); c.height = Math.round(H * d); redraw(); });
+  ro.observe(wrap); cleanups.push(() => ro.disconnect());
+  return { redraw };
+}
+
+// бір таңдаулы сұрақ
+function mc(parent, q, correct, wrong, R, after) {
+  const box = el('div', 'q'); box.appendChild(el('p', 'qt', q));
+  const g = el('div', 'opts'); const fb = el('p', 'fb'); let done = false;
+  shuffle([correct, ...wrong]).forEach(o => {
+    const b = el('button', 'opt', o);
+    b.onclick = () => {
+      if (done) return;
+      if (o === correct) { done = true; b.classList.add('ok'); g.querySelectorAll('button').forEach(x => x.disabled = true); fb.className = 'fb ok'; fb.textContent = 'Дұрыс!'; after && after(); }
+      else { b.classList.add('bad'); b.disabled = true; fb.className = 'fb bad'; fb.textContent = 'Қате — бұл да жаңа шешімге апаратын қадам. Тағы ойлан.'; R.miss(); }
+    };
+    g.appendChild(b);
+  });
+  box.append(g, fb); parent.appendChild(box); return box;
+}
+
+// сандық жауап
+function num(parent, q, ans, tol, R, after, hint) {
+  const box = el('div', 'q'); box.appendChild(el('p', 'qt', q));
+  const row = el('div', 'numrow'); const inp = el('input'); inp.inputMode = 'decimal'; inp.placeholder = 'Жауап';
+  const b = el('button', 'btn', 'Тексеру'); const fb = el('p', 'fb'); row.append(inp, b);
+  const check = () => {
+    const v = parseFloat(inp.value.replace(/\s/g, '').replace(',', '.'));
+    if (isNaN(v)) { fb.className = 'fb bad'; fb.textContent = 'Сан енгіз.'; return; }
+    if (Math.abs(v - ans) <= tol) { inp.classList.add('ok'); inp.disabled = b.disabled = true; fb.className = 'fb ok'; fb.textContent = 'Дұрыс!'; after && after(); }
+    else { fb.className = 'fb bad'; fb.textContent = typeof hint === 'function' ? hint(v) : (hint || 'Қайта есепте.'); R.miss(); }
+  };
+  b.onclick = check; inp.onkeydown = e => { if (e.key === 'Enter') check(); };
+  box.append(row, fb); parent.appendChild(box); return box;
+}
+
+function round(i) {
+  cleanup(); cur = i; drawProg();
+  const r = ROUNDS[i]; app.innerHTML = '';
+  const h = el('div', 'rhead'); h.append(el('small', '', `${i + 1}-раунд / ${ROUNDS.length}`), el('h2', '', r.title));
+  app.appendChild(h);
+  if (r.task) app.appendChild(el('div', 'task', r.task));
+  const body = el('div'); app.appendChild(body);
+  const done = el('div', 'donebox'); app.appendChild(done);
+  let misses = 0, finished = false;
+  const R = {
+    miss() { misses++; },
+    done(msg) {
+      if (finished) return; finished = true;
+      const pts = Math.max(20, 100 - 20 * misses);
+      scores.push(pts); drawProg();
+      done.innerHTML = `<p class="pts">+${pts} ұпай</p><p>${msg}</p>`;
+      const nb = el('button', 'btn gold', i + 1 < ROUNDS.length ? 'Келесі раунд →' : 'Нәтижені көру →');
+      nb.onclick = () => i + 1 < ROUNDS.length ? round(i + 1) : final();
+      done.appendChild(nb); done.classList.add('show');
+      setTimeout(() => done.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+    }
+  };
+  r.run(body, R);
+  scrollTo(0, 0);
+}
+
+const ROUNDS = [
+{ title: 'Дәстүрлі ме, синергетикалық па?',
+  task: 'Әр тұжырымды тиісті тәсілге жатқыз. Синергетика терминін 1970 жылдары Г. Хакен енгізген.',
+  run(body, R) {
+    const items = shuffle([
+      ['Мұғалім — білімнің жалғыз көзі', 'd'], ['Есептің бір ғана дұрыс жолы бар', 'd'], ['Дайын алгоритм бойынша жұмыс', 'd'], ['Пәндер бір-бірінен бөлек оқытылады', 'd'],
+      ['Мұғалім — бағыттаушы', 's'], ['Есептің бірнеше шешу жолы бар', 's'], ['Өзіндік ізденіс пен диалог', 's'], ['Пәнаралық байланыс', 's'], ['Қате — жаңа шешімге апаратын қадам', 's']]);
+    let k = 0, busy = false;
+    const card = el('div', 'sortcard'); const btns = el('div', 'sortbtns'); const cnt = el('p', 'cnt');
+    const bd = el('button', 'sb-d', '← Дәстүрлі'), bs = el('button', 'sb-s', 'Синергетикалық →');
+    btns.append(bd, bs); body.append(card, btns, cnt);
+    const show = () => { card.className = 'sortcard'; card.textContent = items[k][0]; cnt.textContent = `${k + 1} / ${items.length}`; };
+    const pick = t => {
+      if (busy) return; busy = true;
+      const ok = items[k][1] === t;
+      card.classList.add(ok ? 'ok' : 'bad');
+      if (!ok) { R.miss(); cnt.textContent = 'Жоқ, бұл — ' + (items[k][1] === 'd' ? 'дәстүрлі' : 'синергетикалық') + ' тәсіл.'; }
+      setTimeout(() => { busy = false; k++; if (k < items.length) show(); else { bd.disabled = bs.disabled = true; card.textContent = 'Барлығы сұрыпталды!'; card.className = 'sortcard ok'; cnt.textContent = '';
+        R.done('Синергетикалық сабақта мұғалім дайын жауап бермейді — сұрақ қояды; оқушы болжам ұсынып, қатесін талдайды, өз қорытындысын шығарады.'); } }, ok ? 450 : 1300);
+    };
+    bd.onclick = () => pick('d'); bs.onclick = () => pick('s');
+    show();
+  } },
+
+{ title: 'Ұғым мен анықтама',
+  task: 'Алдымен ұғымды, сосын оның анықтамасын бас. Алғашқы үшеуі — өзін-өзі ұйымдастырудың шарттары.',
+  run(body, R) {
+    const pairs = [
+      ['Ашықтық', 'Жүйе сыртқы ортамен зат, энергия, ақпарат алмасады'],
+      ['Сызықтық еместік', 'Шағын әсер үлкен өзгеріске әкелуі мүмкін; нәтиже себепке пропорционал емес'],
+      ['Тепе-теңсіздік', 'Жүйе тұрақты күйден алыс, өзгеріске дайын'],
+      ['Бифуркация', 'Таңдау нүктесі — жүйе бірнеше жолдың біріне түседі'],
+      ['Аттрактор', 'Жүйе уақыт өте келе ұмтылатын күй'],
+      ['Өзін-өзі ұйымдастыру', 'Тәртіптің жүйенің өз ішінен пайда болуы']];
+    const m = el('div', 'match'); const c1 = el('div', 'col'), c2 = el('div', 'col');
+    c1.appendChild(el('span', 'lbl', 'Ұғым')); c2.appendChild(el('span', 'lbl', 'Анықтама'));
+    let sel = null, left = pairs.length;
+    pairs.forEach((p, i) => { const b = el('button', 'cn', p[0]); b.dataset.i = i; c1.appendChild(b); });
+    shuffle(pairs.map((p, i) => [p[1], i])).forEach(([t, i]) => { const b = el('button', '', t); b.dataset.i = i; b.dataset.d = 1; c2.appendChild(b); });
+    m.append(c1, c2); body.appendChild(m);
+    m.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b || b.classList.contains('ok')) return;
+      if (!sel || !!sel.dataset.d === !!b.dataset.d) { if (sel) sel.classList.remove('sel'); sel = b; b.classList.add('sel'); return; }
+      if (sel.dataset.i === b.dataset.i) { [sel, b].forEach(x => { x.classList.remove('sel'); x.classList.add('ok'); }); sel = null;
+        if (--left === 0) R.done('Бұл ұғымдар математикада да кездеседі: бифуркацияны — рекуррентті тізбектен, аттракторды — шектен, өзін-өзі ұйымдастыруды — Гальтон тақтасынан көресің.'); }
+      else { R.miss(); const s = sel; [s, b].forEach(x => { x.classList.remove('sel'); x.classList.add('bad'); }); sel = null; setTimeout(() => [s, b].forEach(x => x.classList.remove('bad')), 400); }
+    });
+  } },
+
+{ title: 'Көрсеткіштік функция: банктегі салым',
+  task: '100 000 ₸ жылына 10%-бен 3 жылға салынды. Күрделі пайыз: S = 100 000·1,1ⁿ. Жай пайыз: S = 100 000·(1 + 0,1·n).',
+  run(body, R) {
+    const step2 = () => {
+      const p = el('div', 'panel'); p.appendChild(el('h3', '', 'Зерттеу: жылдарды өзгертіп көр'));
+      let n = 3;
+      const cv = canvas(p, 220, (c, W, H) => {
+        const L = 52, B = H - 28, T = 12, Rr = W - 12, max = 700000;
+        const X = t => L + (Rr - L) * t / 20, Y = v => B - (B - T) * v / max;
+        c.font = '12px Inter'; c.fillStyle = '#5b6b78'; c.strokeStyle = '#e3e7ea'; c.lineWidth = 1;
+        for (let v = 0; v <= max; v += 100000) { c.beginPath(); c.moveTo(L, Y(v)); c.lineTo(Rr, Y(v)); c.stroke(); c.textAlign = 'right'; c.fillText(v / 1000 + 'k', L - 6, Y(v) + 4); }
+        c.textAlign = 'center'; for (let t = 0; t <= 20; t += 5) c.fillText(t + ' ж', X(t), B + 18);
+        c.setLineDash([5, 4]); c.strokeStyle = '#d39b2a'; c.beginPath(); c.moveTo(L, Y(200000)); c.lineTo(Rr, Y(200000)); c.stroke(); c.setLineDash([]);
+        c.fillStyle = '#b07d17'; c.textAlign = 'left'; c.fillText('200 000 — екі есе', L + 6, Y(200000) - 6);
+        const line = (f, col) => { c.strokeStyle = col; c.lineWidth = 2.5; c.beginPath(); for (let t = 0; t <= 20; t += .25) { const x = X(t), y = Y(f(t)); t ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); };
+        line(t => 100000 * Math.pow(1.1, t), '#0f766e'); line(t => 100000 * (1 + .1 * t), '#8a97a3');
+        c.strokeStyle = '#12263f'; c.lineWidth = 1; c.beginPath(); c.moveTo(X(n), T); c.lineTo(X(n), B); c.stroke();
+        [[100000 * Math.pow(1.1, n), '#0f766e'], [100000 * (1 + .1 * n), '#8a97a3']].forEach(([v, col]) => { c.fillStyle = col; c.beginPath(); c.arc(X(n), Y(v), 5, 0, 7); c.fill(); });
+      });
+      const sl = el('input'); sl.type = 'range'; sl.min = 1; sl.max = 20; sl.value = 3;
+      const rd = el('p', 'read');
+      const upd = () => { n = +sl.value; const a = 100000 * Math.pow(1.1, n), b = 100000 * (1 + .1 * n);
+        rd.innerHTML = `n = ${n} жыл: күрделі <span>${fmt(a)} ₸</span>, жай ${fmt(b)} ₸, айырма <span>${fmt(a - b)} ₸</span>`; cv.redraw(); };
+      sl.oninput = upd; p.append(sl, rd); body.appendChild(p); upd();
+      num(body, 'Күрделі пайызбен сома алғаш рет қай жылы екі еселенеді (≥ 200 000 ₸)?', 8, 0, R,
+        () => R.done('1,1⁷ ≈ 1,95, ал 1,1⁸ ≈ 2,14 — сондықтан 8 жыл. Жай пайызбен 10 жыл керек. 20 жылда айырма 3 100 ₸-ден 372 750 ₸-ге дейін өседі: көрсеткіштік өсу — сызықтық емес!'),
+        v => v < 8 ? 'Әлі екі есе болған жоқ — сызбаны қара.' : 'Ертерек болады — сызбадағы сары сызықты қара.');
+    };
+    mc(body, '3 жылдан кейін күрделі пайызбен сома қанша?', '133 100 ₸', ['130 000 ₸', '133 000 ₸', '131 000 ₸'], R, () =>
+      mc(body, 'Жай пайызбен 130 000 ₸ болады. Айырма қанша?', '3 100 ₸', ['3 000 ₸', '1 310 ₸', '33 100 ₸'], R, step2));
+  } },
+
+{ title: 'Рекуррентті тізбек: популяция',
+  task: 'Популяция үлесі: xₙ₊₁ = r·xₙ·(1 − xₙ), x₀ = 0,1. Параметр r-ді таңдап, тізбектің мінезін зертте.',
+  run(body, R) {
+    let r = 2;
+    const seg = el('div', 'seg'); const btns = [2, 3.2, 3.9].map(v => { const b = el('button', v === r ? 'on' : '', 'r = ' + dec(v, 1)); b.onclick = () => { r = v; btns.forEach(x => x.classList.toggle('on', x === b)); cv.redraw(); }; seg.appendChild(b); return b; });
+    body.appendChild(seg);
+    const cv = canvas(body, 210, (c, W, H) => {
+      const L = 34, B = H - 24, T = 10, Rr = W - 10, N = 40;
+      const X = k => L + (Rr - L) * k / N, Y = v => B - (B - T) * v;
+      c.font = '12px Inter'; c.fillStyle = '#5b6b78'; c.strokeStyle = '#e3e7ea';
+      for (let v = 0; v <= 1; v += .25) { c.beginPath(); c.moveTo(L, Y(v)); c.lineTo(Rr, Y(v)); c.stroke(); c.textAlign = 'right'; c.fillText(dec(v, 2).replace(/0$/, ''), L - 5, Y(v) + 4); }
+      for (let k = 0; k <= N; k += 10) { c.textAlign = k === N ? 'right' : 'center'; c.fillText('n=' + k, k === N ? Rr : X(k), B + 17); }
+      let x = .1; const pts = [x]; for (let k = 0; k < N; k++) { x = r * x * (1 - x); pts.push(x); }
+      c.strokeStyle = '#9fb7c2'; c.lineWidth = 1.2; c.beginPath(); pts.forEach((v, k) => k ? c.lineTo(X(k), Y(v)) : c.moveTo(X(k), Y(v))); c.stroke();
+      c.fillStyle = '#0f766e'; pts.forEach((v, k) => { c.beginPath(); c.arc(X(k), Y(v), 3, 0, 7); c.fill(); });
+    });
+    num(body, 'r = 2 болғанда x₁ = ? (x₀ = 0,1)', .18, .0005, R, () =>
+      mc(body, 'r = 2: тізбек қай мәнге ұмтылады?', '0,5 — бұл аттрактор', ['0 — популяция жойылады', '1', 'Ешқандай мәнге ұмтылмайды'], R, () =>
+        mc(body, 'r = 3,2: мәндер шамамен 0,513 пен 0,799 арасында кезектеседі. Бұл құбылыс қалай аталады?', 'Бифуркация — бір күй екіге бөлінді', ['Аттрактор жоғалды', 'Хаос', 'Ашықтық'], R, () =>
+          mc(body, 'r = 3,9 болғанда не байқалады?', 'Мәндер ретсіз, қайталанбайды — динамикалық хаос', ['0,5-ке ұмтылады', 'Екі мән кезектеседі', 'Нөлге ұмтылады'], R, () =>
+            R.done('Бір ғана формула, бірақ r аздап өзгергенде тәртіп → бифуркация → хаос. Электрондық кестеде x₀ = 0,1 мен x₀ = 0,101 үшін салыстырып көр!')))),
+      'Формулаға қой: 2 · 0,1 · (1 − 0,1).');
+  } },
+
+{ title: 'Геометриялық прогрессия: Кох қар түйіршігі',
+  task: 'Қабырғасы 9 см теңқабырғалы үшбұрыштың әр қабырғасының ортаңғы үштен бірінің орнына сыртқа қарай екі кесінді салынады.',
+  run(body, R) {
+    let lev = 0;
+    const seg = el('div', 'seg'); const btns = [0, 1, 2, 3].map(v => { const b = el('button', v ? '' : 'on', 'n = ' + v); b.onclick = () => { lev = v; btns.forEach(x => x.classList.toggle('on', x === b)); cv.redraw(); upd(); }; seg.appendChild(b); return b; });
+    const two = el('div', 'two'); const left = el('div'), right = el('div');
+    two.append(left, right); body.append(seg, two);
+    const cv = canvas(left, 250, (c, W, H) => {
+      const cx = W / 2, cy = H / 2 + 4, Rd = Math.min(W, H) * .46;
+      const P = [0, 1, 2].map(k => { const a = -Math.PI / 2 + k * 2 * Math.PI / 3; return [cx + Rd * Math.cos(a), cy + Rd * Math.sin(a)]; });
+      let segs = [[P[0], P[1]], [P[1], P[2]], [P[2], P[0]]];
+      for (let s = 0; s < lev; s++) { const ns = []; segs.forEach(([a, b]) => {
+        const dx = (b[0] - a[0]) / 3, dy = (b[1] - a[1]) / 3, p1 = [a[0] + dx, a[1] + dy], p3 = [a[0] + 2 * dx, a[1] + 2 * dy];
+        const cs = .5, sn = -Math.sqrt(3) / 2, pk = [p1[0] + dx * cs - dy * sn, p1[1] + dx * sn + dy * cs];
+        ns.push([a, p1], [p1, pk], [pk, p3], [p3, b]); }); segs = ns; }
+      c.beginPath(); c.moveTo(...segs[0][0]); segs.forEach(s => c.lineTo(...s[1])); c.closePath();
+      c.fillStyle = '#d7ecf0'; c.fill(); c.strokeStyle = '#12263f'; c.lineWidth = 1.6; c.stroke();
+    });
+    const tbl = el('table', 'pt'); right.appendChild(tbl);
+    const P = [27, 36, 48, 64]; let solved = false;
+    const upd = () => { tbl.innerHTML = '<tr><th>Қадам n</th><th>Кесінді саны</th><th>Периметр, см</th></tr>' +
+      [0, 1, 2, 3].map(k => `<tr style="${k === lev ? 'background:#fbf1dc' : ''}"><td>${k}</td><td>${k <= lev ? 3 * 4 ** k : '…'}</td><td>${k === 3 && !solved ? '?' : k <= lev ? P[k] : '…'}</td></tr>`).join(''); };
+    upd();
+    right.appendChild(el('p', 'note', 'Әр қадамда әр кесінді 4 кесіндіге айналады, ал әрқайсысының ұзындығы 3 есе кішірейеді.'));
+    num(body, '3-қадамдағы периметр неге тең (см)?', 64, 0, R, () => { solved = true; upd();
+      mc(body, 'Pₙ = 27·(4/3)ⁿ. Периметрлер тізбегі — бұл…', 'еселігі 4/3 геометриялық прогрессия', ['айырымы 9 арифметикалық прогрессия', 'еселігі 3/4 кемімелі прогрессия', 'тұрақты тізбек'], R, () =>
+        mc(body, 'n → ∞ болғанда не болады?', 'Периметр шексіз өседі, ал аудан бастапқы ауданның 8/5 бөлігіне ұмтылады', ['Периметр де, аудан да шексіз өседі', 'Периметр 64 см-ге ұмтылады', 'Аудан нөлге ұмтылады'], R, () =>
+          R.done('Шекті ауданды шексіз ұзын сызық қоршап тұр! Жағалау сызығы, қар түйіршігі, бұлт шеттері — табиғаттағы фракталдар осылай құрылады.'))); },
+      v => Math.abs(v - 60) < .01 ? '48 + 12 емес: келесі мүше 48·4/3.' : 'Алдыңғы периметрді 4/3-ке көбейт.');
+  } },
+
+{ title: 'Туынды: ең үлкен қорап',
+  task: 'Қабырғасы 18 см шаршы қағаздың бұрыштарынан қабырғасы x шаршылар қиып, ашық қорап жасалды. x қандай болғанда көлем ең үлкен?',
+  run(body, R) {
+    let x = 1;
+    const V = t => t * (18 - 2 * t) ** 2;
+    const two = el('div', 'two'); const a = el('div'), b = el('div'); two.append(a, b); body.appendChild(two);
+    const net = canvas(a, 220, (c, W, H) => {
+      const s = Math.min(W, H) - 30, k = s / 18, ox = (W - s) / 2, oy = (H - s) / 2, q = x * k;
+      c.fillStyle = '#d7ecf0'; c.fillRect(ox, oy, s, s);
+      c.fillStyle = '#d7ecf0'; c.strokeStyle = '#12263f'; c.lineWidth = 1.5; c.strokeRect(ox, oy, s, s);
+      c.fillStyle = '#f4f3ef'; [[0, 0], [s - q, 0], [0, s - q], [s - q, s - q]].forEach(([u, v]) => { c.fillRect(ox + u, oy + v, q, q); });
+      c.setLineDash([4, 3]); c.strokeStyle = '#0f766e'; c.strokeRect(ox + q, oy + q, s - 2 * q, s - 2 * q); c.setLineDash([]);
+      c.fillStyle = '#c2413a'; c.font = '600 12px Inter'; c.textAlign = 'center'; if (q > 14) c.fillText('x', ox + q / 2, oy + q / 2 + 4);
+      c.fillStyle = '#12263f'; c.fillText(dec(18 - 2 * x, 1).replace(',0', '') + ' см', W / 2, H / 2 + 4);
+    });
+    const gr = canvas(b, 220, (c, W, H) => {
+      const L = 40, B = H - 24, T = 12, Rr = W - 10, X = t => L + (Rr - L) * t / 9, Y = v => B - (B - T) * v / 480;
+      c.font = '12px Inter'; c.fillStyle = '#5b6b78'; c.strokeStyle = '#e3e7ea';
+      for (let v = 0; v <= 480; v += 120) { c.beginPath(); c.moveTo(L, Y(v)); c.lineTo(Rr, Y(v)); c.stroke(); c.textAlign = 'right'; c.fillText(v, L - 5, Y(v) + 4); }
+      for (let t = 0; t <= 9; t += 3) { c.textAlign = t === 9 ? 'right' : 'center'; c.fillText('x=' + t, t === 9 ? Rr : X(t), B + 17); }
+      c.strokeStyle = '#0f766e'; c.lineWidth = 2.5; c.beginPath(); for (let t = 0; t <= 9; t += .05) t ? c.lineTo(X(t), Y(V(t))) : c.moveTo(X(t), Y(V(t))); c.stroke();
+      c.fillStyle = '#d39b2a'; c.beginPath(); c.arc(X(x), Y(V(x)), 6, 0, 7); c.fill(); c.strokeStyle = '#12263f'; c.lineWidth = 1.2; c.stroke();
+    });
+    const sl = el('input'); sl.type = 'range'; sl.min = .5; sl.max = 8.5; sl.step = .5; sl.value = 1;
+    const rd = el('p', 'read'); const go = el('button', 'btn', 'Осы — ең үлкен көлем!'); const fb = el('p', 'fb');
+    const upd = () => { x = +sl.value; rd.innerHTML = `x = ${dec(x, 1).replace(',0', '')} см → V = <span>${dec(V(x), 1).replace(',0', '')} см³</span>`; net.redraw(); gr.redraw(); };
+    sl.oninput = upd; body.append(sl, rd, go, fb); upd();
+    go.onclick = () => {
+      if (x === 3) { go.disabled = sl.disabled = true; fb.className = 'fb ok'; fb.textContent = 'Таптың: x = 3 см, V = 432 см³.';
+        mc(body, 'Туындымен дәлелдейік: V′(x) = (18 − 2x)(18 − 6x) = 0. Қай түбір есепке сай келеді?', 'x = 3, себебі x = 9-да қорап жоқ (V = 0)', ['x = 9', 'Екеуі де', 'x = 6'], R, () =>
+          R.done('V(x) = x(18 − 2x)², 0 < x < 9. Алдымен тәжірибе мен сызба, сосын туынды арқылы дәлел — синергетикалық сабақтың жолы осындай.')); }
+      else { R.miss(); fb.className = 'fb bad'; fb.textContent = x < 3 ? 'Көлемді әлі үлкейтуге болады — x-ті үлкейтіп көр.' : 'Шың өтіп кетті — x-ті кішірейтіп көр.'; }
+    };
+  } },
+
+{ title: 'Ықтималдық: Гальтон тақтасы',
+  task: 'Шар 4 қатар кедергіден өтеді, әр кедергіде оңға не солға бірдей ықтималдықпен ауытқиды. Шарларды жіберіп, қайда жиналатынын бақыла.',
+  run(body, R) {
+    const bins = [0, 0, 0, 0, 0], balls = []; let total = 0, raf = 0, last = 0;
+    const cv = canvas(body, 300, (c, W, H) => {
+      const cx = W / 2, sp = Math.min(W / 6, 70), top = 26, dy = 34, binTop = top + 5 * dy - 6, B = H - 22;
+      c.fillStyle = '#12263f';
+      for (let k = 0; k < 4; k++) for (let j = 0; j <= k; j++) { c.beginPath(); c.arc(cx + (j - k / 2) * sp, top + (k + 1) * dy, 4.5, 0, 7); c.fill(); }
+      const mx = Math.max(10, ...bins);
+      for (let j = 0; j < 5; j++) {
+        const x = cx + (j - 2) * sp, w = sp * .7, h = (B - binTop) * bins[j] / mx;
+        c.fillStyle = '#e4edeb'; c.fillRect(x - w / 2, binTop, w, B - binTop);
+        c.fillStyle = '#0f766e'; c.fillRect(x - w / 2, B - h, w, h);
+        c.fillStyle = '#12263f'; c.font = '600 12px Inter'; c.textAlign = 'center'; c.fillText(bins[j], x, B + 15);
+        if (total) { const e = (B - binTop) * total * [1, 4, 6, 4, 1][j] / 16 / mx; c.strokeStyle = '#d39b2a'; c.lineWidth = 2; c.setLineDash([4, 3]); c.beginPath(); c.moveTo(x - w / 2 - 3, B - e); c.lineTo(x + w / 2 + 3, B - e); c.stroke(); c.setLineDash([]); }
+      }
+      c.fillStyle = '#d39b2a';
+      balls.forEach(b => { const s = Math.min(b.t, 4.999), k = Math.floor(s), f = s - k;
+        const rk = b.d.slice(0, k).reduce((a, v) => a + v, 0), xa = cx + (rk - k / 2) * sp, xb = cx + (rk + b.d[k] - (k + 1) / 2) * sp;
+        const ya = k === 0 ? top - 8 : top + k * dy, yb = k === 4 ? binTop + 10 : top + (k + 1) * dy;
+        const xk = k === 0 ? cx : xa, xx = k === 4 ? xa : xk + (xb - xk) * f, yy = ya + (yb - ya) * f - (k && k < 4 ? Math.sin(f * Math.PI) * 8 : 0);
+        c.beginPath(); c.arc(xx, yy - 9, 5, 0, 7); c.fill(); });
+    });
+    const tick = ts => { const dt = Math.min(50, ts - (last || ts)) / 1000; last = ts;
+      for (let i = balls.length - 1; i >= 0; i--) { const b = balls[i]; if (b.delay > 0) { b.delay -= dt; continue; } b.t += dt * 5;
+        if (b.t >= 5) { bins[b.d.slice(0, 4).reduce((a, v) => a + v, 0)]++; total++; balls.splice(i, 1); } }
+      cv.redraw(); cnt.textContent = `Жіберілді: ${total + balls.length}, түсті: ${total}`;
+      raf = balls.length ? requestAnimationFrame(tick) : 0; if (!raf) last = 0; };
+    const drop = n => { for (let i = 0; i < n; i++) balls.push({ t: 0, delay: i * .06, d: [0, 0, 0, 0, 0].map((_, k) => k < 4 ? (Math.random() < .5 ? 1 : 0) : 0) }); if (!raf) raf = requestAnimationFrame(tick); };
+    cleanups.push(() => cancelAnimationFrame(raf));
+    const seg = el('div', 'seg'); const b1 = el('button', '', '1 шар'), b50 = el('button', 'on', '50 шар жібер'); b1.onclick = () => drop(1); b50.onclick = () => drop(50);
+    const cnt = el('p', 'note', 'Жіберілді: 0'); seg.append(b50, b1); body.insertBefore(seg, body.firstChild); body.appendChild(cnt);
+    body.appendChild(el('p', 'note', 'Сары үзік сызық — теориялық күтілетін мән (1 : 4 : 6 : 4 : 1).'));
+    mc(body, 'Шардың дәл 2 рет оңға ауытқу ықтималдығы қандай?', '3/8', ['1/2', '1/4', '2/5'], R, () =>
+      mc(body, 'Кездейсоқтықтан қандай заңдылық шықты?', 'Шарлар ортаға жиналады — хаостан тәртіп туды', ['Шарлар қалталарға біркелкі таралады', 'Шарлардың көбі шеттерге түседі', 'Ешқандай заңдылық жоқ'], R, () =>
+        R.done('P = C(4, 2) / 2⁴ = 6/16 = 3/8. Әр шардың жолы кездейсоқ, ал көп шар бірге қоңырау тәрізді үлестірім береді — өзін-өзі ұйымдастырудың қарапайым үлгісі.')));
+  } }
+];
+
+function final() {
+  cleanup(); cur = ROUNDS.length; drawProg();
+  const tot = scores.reduce((a, b) => a + b, 0), max = ROUNDS.length * 100;
+  const isBest = tot > best; if (isBest) { best = tot; try { localStorage.setItem(KEY, tot); } catch (e) {} }
+  const rank = tot >= 600 ? 'Аттрактор шебері' : tot >= 450 ? 'Бифуркация зерттеушісі' : 'Флуктуация ізденушісі';
+  app.innerHTML = `<div class="panel final" style="margin-top:20px">
+    <p class="lbl">Нәтиже</p><div class="big">${tot}</div><p class="note">${max} ұпайдан · ${isBest ? 'жаңа рекорд!' : 'рекорд: ' + best}</p>
+    <h2 class="rank">${rank}</h2>
+    <div class="rows">${ROUNDS.map((r, i) => `<div><span>${i + 1}. ${r.title}</span><b>${scores[i]}</b></div>`).join('')}</div></div>
+    <div class="panel check"><h3>Өзіңді бағала</h3>
+    ${['Болжам ұсындым', 'Шешімімді дәлелдедім', 'Қатемді талдап, түзеттім', 'Тақырыпты басқа пәнмен байланыстырдым'].map(t => `<label><input type="checkbox"> ${t}</label>`).join('')}
+    <p class="note">Рефлексия: «Қай раундта болжамың өзгерді? Неге?»</p></div>
+    <div class="task">Синергетикалық тәсіл оқушыны өздігінен ойлауға және бірлесіп жұмыс істеуге бағыттайды. Қате — жаңа шешімге апаратын қадам.</div>`;
+  const again = el('button', 'btn gold', 'Қайта ойнау'); again.onclick = () => { scores = []; round(0); };
+  app.appendChild(again); scrollTo(0, 0);
+}
+
+function intro() {
+  cur = -1; drawProg();
+  app.innerHTML = `<section class="hero"><h1>Хаостан тәртіпке</h1>
+    <p>«Қазақстан Республикасындағы синергетикалық білім беру жүйесі» презентациясы негізіндегі мини-ойын.</p>
+    <p>7 раунд: әр раундта — 100 ұпай, әр қате −20. Бірақ есіңде болсын: қате — жаңа шешімге апаратын қадам!</p>
+    <div class="chips">${ROUNDS.map((r, i) => `<span>${i + 1}. ${r.title}</span>`).join('')}</div>
+    ${best ? `<p>Сенің рекордың: <b style="color:#d39b2a">${best}</b> ұпай</p>` : ''}</section>`;
+  const b = el('button', 'btn gold', 'Ойынды бастау'); b.style.marginTop = '16px'; b.onclick = () => round(0);
+  app.appendChild(b);
+}
+intro();
+}
+</script>
+</body>
+</html>
