@@ -1,0 +1,58 @@
+{
+ "v": 5,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-04T06:02:41Z"
+ },
+ "lists": "css",
+ "format": {
+  "v": 1,
+  "shared": [
+   "project/deck.css"
+  ]
+ },
+ "title": "Синергетикалық білім беру жүйесі",
+ "order": [
+  "cover",
+  "approach",
+  "concepts",
+  "kz",
+  "roles",
+  "topics",
+  "t1",
+  "t2",
+  "t3",
+  "t4",
+  "t5",
+  "lesson",
+  "eval",
+  "game",
+  "refs"
+ ],
+ "cover": "cover",
+ "sections": {
+  "s1": {
+   "description": "Синергетикалық тәсілдің мәні, ұғымдары және Қазақстандағы жағдайы",
+   "start": "cover"
+  },
+  "s2": {
+   "description": "Математика тақырыптарына арналған бес зерттеу тапсырмасы",
+   "start": "topics"
+  },
+  "s3": {
+   "description": "Мысал сабақ, бағалау, қорытынды және дереккөздер",
+   "start": "lesson"
+  }
+ },
+ "faces": {
+  "montserrat": {
+   "family": "Montserrat",
+   "href": "https://fonts.googleapis.com/css2?family=Montserrat:wght@500..800&display=swap"
+  },
+  "inter": {
+   "family": "Inter",
+   "href": "https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap"
+  }
+ },
+ "designSystems": []
+}
